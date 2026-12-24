@@ -1,0 +1,52 @@
+diff --git a/ios/ContextMenuView.m b/ios/ContextMenuView.m
+index e10a830..9f56637 100644
+--- a/ios/ContextMenuView.m
++++ b/ios/ContextMenuView.m
+@@ -158,13 +158,31 @@ - (UIPreviewParameters *)getPreviewParams {
+     return previewParams;
+ }
+ 
++- (UIPreviewTarget *)previewTargetForView:(UIView *)view API_AVAILABLE(ios(13.0)) {
++    UIView *container = self.showsMenuAsPrimaryAction ? self : self.window;
++    UIView *superview = view.superview;
++    CGPoint center = [superview convertPoint:view.center toView:container];
++
++    // Keep the scale and rotation of the ancestors between the view and the container.
++    CGPoint origin = [superview convertPoint:CGPointZero toView:container];
++    CGPoint x = [superview convertPoint:CGPointMake(1, 0) toView:container];
++    CGPoint y = [superview convertPoint:CGPointMake(0, 1) toView:container];
++    CGAffineTransform transform = CGAffineTransformMake(x.x - origin.x, x.y - origin.y, y.x - origin.x, y.y - origin.y, 0, 0);
++
++    return [[UIPreviewTarget alloc] initWithContainer:container center:center transform:transform];
++}
++
+ - (UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction previewForHighlightingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0)) {
+-    UIPreviewTarget* previewTarget = [[UIPreviewTarget alloc] initWithContainer:self center:self.reactSubviews.firstObject.center];
++    UIView *hostView = self.reactSubviews.firstObject;
+     
++    if (!hostView.window) {
++        // The view is no longer available; it was unmounted.
++        return nil;
++    }
+     
+-    return [[UITargetedPreview alloc] initWithView:self.reactSubviews.firstObject
++    return [[UITargetedPreview alloc] initWithView:hostView
+                                         parameters:[self getPreviewParams]
+-                                            target:previewTarget];
++                                            target:[self previewTargetForView:hostView]];
+ }
+ 
+ - (UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction previewForDismissingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration API_AVAILABLE(ios(13.0)) {
+@@ -175,11 +193,9 @@ - (UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)intera
+         return nil;
+     }
+     
+-    UIPreviewTarget* previewTarget = [[UIPreviewTarget alloc] initWithContainer:self center:hostView.center];
+-    
+     return [[UITargetedPreview alloc] initWithView:hostView
+                                         parameters:[self getPreviewParams]
+-                                            target:previewTarget];
++                                            target:[self previewTargetForView:hostView]];
+ }
+ 
+ - (UIMenuElement*) createMenuElementForAction:(ContextMenuAction *)action atIndexPath:(NSArray<NSNumber *> *)indexPath {
