@@ -30,7 +30,7 @@ On the iOS 26.5 simulator the lifted card is drawn blank white. This also happen
 
 ## Patch
 
-`window-container.patch` fixes rows 2 and 3. Row 4 stays the same, because the patch keeps the old container for `dropdownMenuMode`. Apply it and run the app again.
+`window-container.patch` fixes rows 2 and 3 while you press and hold. The card is still clipped for a few frames while the menu closes. Row 4 stays the same, because the patch keeps the old container for `dropdownMenuMode`. Apply it and run the app again.
 
 ```sh
 patch -p1 -d node_modules/react-native-context-menu-view < window-container.patch
